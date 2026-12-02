@@ -1,0 +1,34 @@
+on:
+  push:
+    refs: [refs/heads/main]
+
+image: node:22
+cache: [/pnpm-store]
+env:
+  # knotless does not set CI. Vitest needs it to reject `.only` tests.
+  CI: "true"
+  # Skip git hook setup in `prepare`. The checkout is not ours to configure.
+  VP_GIT_HOOKS: "0"
+  npm_config_store_dir: /pnpm-store
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+
+steps:
+  - name: install
+    run: |
+      corepack enable
+      pnpm install --frozen-lockfile
+
+  - name: build
+    run: pnpm run build
+
+  # Generated types give Astro its collection schemas and React JSX namespace.
+  - name: sync astro types
+    run: |
+      pnpm --filter @inksane-internal/docs --fail-if-no-match run sync
+      pnpm --filter @inksane-internal/playground --fail-if-no-match exec astro sync
+
+  - name: lint
+    run: pnpm exec vp check
+
+  - name: test
+    run: pnpm exec vp run -r test
