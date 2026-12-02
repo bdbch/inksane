@@ -9,17 +9,19 @@ env:
   CI: "true"
   # Skip git hook setup in `prepare`. The checkout is not ours to configure.
   VP_GIT_HOOKS: "0"
-  npm_config_store_dir: /pnpm-store
   COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
 
+# `vp run` uses --no-cache here: the cache's file tracker in vite-plus 0.2.9
+# aborts inside the runner (FSPY_PAYLOAD not found, voidzero-dev/vite-task#700).
 steps:
   - name: install
     run: |
       corepack enable
-      pnpm install --frozen-lockfile
+      pnpm install --frozen-lockfile --store-dir /pnpm-store
 
+  # Same filters as the root `build` script.
   - name: build
-    run: pnpm run build
+    run: pnpm exec vp run --no-cache --filter "!@inksane/playground" --filter "!@inksane/docs" --filter "@inksane/*" build
 
   # Generated types give Astro its collection schemas and React JSX namespace.
   - name: sync astro types
@@ -31,4 +33,4 @@ steps:
     run: pnpm exec vp check
 
   - name: test
-    run: pnpm exec vp run -r test
+    run: pnpm exec vp run --no-cache -r test
