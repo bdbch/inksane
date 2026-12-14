@@ -8,12 +8,12 @@
     "dev:docs": "vp run docs#dev",
     "build": "vp run --filter \"!@inksane/playground\" --filter \"!@inksane/docs\" --filter \"@inksane/*\" build",
     "prepare": "vp config",
-    "release:add": "bumpy add",
-    "release:check": "bumpy check --strict",
-    "release:status": "bumpy status"
+    "release:add": "deltra add",
+    "release:check": "deltra check",
+    "release:status": "deltra status"
   },
   "devDependencies": {
-    "@varlock/bumpy": "^1.18.1",
+    "@deltra/cli": "catalog:",
     "jsdom": "catalog:",
     "vite-plus": "catalog:"
   },

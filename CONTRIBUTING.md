@@ -61,18 +61,18 @@ If you see behavior that violates the community rules, call it out respectfully 
 
 ## Releases and Publishing
 
-inksane uses [Bumpy](https://bumpy.varlock.dev), a changeset-style release tool, to manage package versions and changelog entries. Bump files live in `.bumpy/` and describe the package version change and its release note.
+inksane uses [Deltra](https://github.com/bdbch/deltra) to manage package versions, changelogs, and releases. Release notes (Deltrafiles) live in `.deltra/` and describe the package version change and its changelog entry.
 
-For a change to a published package, create one bump file for the pull request:
+For a change to a published package, create a Deltrafile for the pull request:
 
 ```sh
 pnpm run release:add
 ```
 
-Choose the affected package, the version level (`patch`, `minor`, or `major`), and a concise changelog entry. Keep the bump file up to date if the scope of the pull request changes. For work that intentionally does not need a release, create an empty bump file:
+Choose the affected package, the version level (`patch`, `minor`, or `major`), and a concise changelog entry. Keep the Deltrafile up to date if the scope of the pull request changes. For work that intentionally does not need a release, create an empty Deltrafile:
 
 ```sh
-pnpm exec bumpy add --empty --name "docs-update"
+pnpm exec deltra add --empty --summary "Update docs only."
 ```
 
 Check the release metadata before opening a pull request:
@@ -82,6 +82,6 @@ pnpm run release:check
 pnpm run release:status
 ```
 
-Every pull request runs Bumpy's strict release check. The check confirms that package changes have the required bump information.
+Every pull request runs `deltra check --since origin/main` in CI. The check confirms that changes to published packages have a matching Deltrafile or an empty waiver note.
 
-Maintainers publish releases through GitHub Actions. After a successful push to `main`, Bumpy creates a version pull request when pending bump files exist. That pull request updates package versions and changelogs. After it is merged, the workflow builds the packages and publishes them to npm with provenance enabled. Contributors do not need to publish packages themselves.
+Maintainers publish releases through GitHub Actions. After a successful push to `main`, Deltra opens or updates per-group release pull requests (`core` and `extensions`) when pending Deltrafiles exist. Merging a release pull request updates package versions and changelogs, then the workflow builds the packages and publishes them to npm with provenance enabled. Contributors do not need to publish packages themselves.
