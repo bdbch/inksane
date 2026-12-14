@@ -82,6 +82,6 @@ pnpm run release:check
 pnpm run release:status
 ```
 
-Every pull request runs `deltra check --since origin/main` in CI. The check confirms that changes to published packages have a matching Deltrafile or an empty waiver note.
+Pull requests run `deltra check --since "origin/<base>"` in CI to confirm that changes to published packages have a matching Deltrafile or an empty waiver note. Generated release pull requests run plain `deltra check` instead because they remove consumed Deltrafiles.
 
 Maintainers publish releases through GitHub Actions. After a successful push to `main`, Deltra opens or updates per-group release pull requests (`core` and `extensions`) when pending Deltrafiles exist. Merging a release pull request updates package versions and changelogs, then the workflow builds the packages and publishes them to npm with provenance enabled. Contributors do not need to publish packages themselves.

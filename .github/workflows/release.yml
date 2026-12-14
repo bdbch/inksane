@@ -92,6 +92,7 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ env.RELEASE_REF }}
+          token: ${{ secrets.DELTRA_GH_TOKEN || secrets.BUMPY_GH_TOKEN || github.token }}
 
       # workflow_run SHA checkouts are detached; Deltra expects the base branch to be checked out.
       - run: git checkout -B main ${{ env.RELEASE_REF }}
@@ -128,6 +129,7 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ env.RELEASE_REF }}
+          token: ${{ secrets.DELTRA_GH_TOKEN || secrets.BUMPY_GH_TOKEN || github.token }}
 
       # workflow_run SHA checkouts are detached; Deltra expects the base branch to be checked out.
       - run: git checkout -B main ${{ env.RELEASE_REF }}

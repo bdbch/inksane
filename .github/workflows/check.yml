@@ -63,11 +63,15 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Check release notes
-        if: "!startsWith(github.head_ref, 'deltra/release')"
+        if: >-
+          github.event.pull_request.head.repo.full_name != github.repository ||
+          (github.head_ref != 'deltra/release' && !startsWith(github.head_ref, 'deltra/release/'))
         env:
           BASE: ${{ github.base_ref }}
         run: pnpm exec deltra check --since "origin/$BASE"
 
       - name: Check release PR
-        if: startsWith(github.head_ref, 'deltra/release')
+        if: >-
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          (github.head_ref == 'deltra/release' || startsWith(github.head_ref, 'deltra/release/'))
         run: pnpm exec deltra check
