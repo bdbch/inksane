@@ -1,4 +1,4 @@
-name: Bumpy Release
+name: Release
 
 on:
   workflow_run:
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: bumpy-release-${{ github.event.workflow_run.head_branch || github.ref_name }}
+  group: deltra-release-${{ github.event.workflow_run.head_branch || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -27,14 +27,15 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     outputs:
-      mode: ${{ steps.plan.outputs.mode }}
+      release_pr: ${{ steps.plan.outputs.release_pr }}
+      publish: ${{ steps.plan.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           ref: ${{ env.RELEASE_REF }}
 
-      # workflow_run SHA checkouts are detached; Bumpy uses the current branch as the PR base.
+      # workflow_run SHA checkouts are detached; Deltra expects the base branch to be checked out.
       - run: git checkout -B main ${{ env.RELEASE_REF }}
 
       - uses: pnpm/action-setup@v4
@@ -49,13 +50,39 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - id: plan
-        run: pnpm exec bumpy ci plan
+        name: Compute release actions
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const fs = require("node:fs");
 
-  version-pr:
+            const versionPlan = JSON.parse(
+              execFileSync("pnpm", ["exec", "deltra", "version", "--dry-run", "--json"], {
+                encoding: "utf8",
+              }),
+            );
+            const publishPlan = JSON.parse(
+              execFileSync("pnpm", ["exec", "deltra", "publish", "--dry-run", "--json"], {
+                encoding: "utf8",
+              }),
+            );
+
+            const hasReleasePr = Array.isArray(versionPlan.paths) && versionPlan.paths.length > 0;
+            const hasPublish =
+              Array.isArray(publishPlan.packages) &&
+              publishPlan.packages.some((pkg) => pkg.action !== "skip");
+
+            fs.appendFileSync(
+              process.env.GITHUB_OUTPUT,
+              `release_pr=${hasReleasePr}\npublish=${hasPublish}\n`,
+            );
+          '
+
+  release-pr:
     needs: plan
-    if: needs.plan.outputs.mode == 'version-pr'
+    if: needs.plan.outputs.release_pr == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -65,8 +92,9 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ env.RELEASE_REF }}
+          token: ${{ secrets.DELTRA_GH_TOKEN || secrets.BUMPY_GH_TOKEN || github.token }}
 
-      # workflow_run SHA checkouts are detached; Bumpy uses the current branch as the PR base.
+      # workflow_run SHA checkouts are detached; Deltra expects the base branch to be checked out.
       - run: git checkout -B main ${{ env.RELEASE_REF }}
 
       - uses: pnpm/action-setup@v4
@@ -80,14 +108,17 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm exec bumpy ci release --expect-mode version-pr
+      - name: Create or update release PRs
         env:
-          GH_TOKEN: ${{ github.token }}
-          BUMPY_GH_TOKEN: ${{ secrets.BUMPY_GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.DELTRA_GH_TOKEN || secrets.BUMPY_GH_TOKEN || github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          pnpm exec deltra release-pr
 
   publish:
     needs: plan
-    if: needs.plan.outputs.mode == 'publish'
+    if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
     environment: publish
     permissions:
@@ -98,8 +129,9 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ env.RELEASE_REF }}
+          token: ${{ secrets.DELTRA_GH_TOKEN || secrets.BUMPY_GH_TOKEN || github.token }}
 
-      # workflow_run SHA checkouts are detached; Bumpy uses the current branch as the PR base.
+      # workflow_run SHA checkouts are detached; Deltra expects the base branch to be checked out.
       - run: git checkout -B main ${{ env.RELEASE_REF }}
 
       - uses: pnpm/action-setup@v4
@@ -115,7 +147,7 @@ jobs:
       - run: npm install --global npm@latest
       - run: pnpm run build
 
-      - run: pnpm exec bumpy ci release --expect-mode publish
+      - name: Publish packages and GitHub Releases
         env:
-          GH_TOKEN: ${{ github.token }}
-          BUMPY_GH_TOKEN: ${{ secrets.BUMPY_GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.DELTRA_GH_TOKEN || secrets.BUMPY_GH_TOKEN || github.token }}
+        run: pnpm exec deltra publish --github

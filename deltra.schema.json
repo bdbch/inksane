@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "prerelease": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(?:0|[1-9]\\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9]\\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "dependencyUpdates": {
+      "type": "string",
+      "enum": ["out-of-range", "always"]
+    },
+    "publish": {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "type": "string",
+          "const": "npm"
+        },
+        "tag": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "provenance": {
+          "type": "boolean"
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "formatter": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "includeRoot": {
+      "type": "boolean"
+    },
+    "groups": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "prerelease": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:0|[1-9]\\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9]\\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dependencyUpdates": {
+            "type": "string",
+            "enum": ["out-of-range", "always"]
+          },
+          "publish": {
+            "type": "object",
+            "properties": {
+              "tag": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": ["tag"],
+            "additionalProperties": false
+          },
+          "packages": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "versioning": {
+            "default": "independent",
+            "type": "string",
+            "enum": ["independent", "fixed", "linked"]
+          },
+          "releases": {
+            "type": "object",
+            "properties": {
+              "tag": {
+                "type": "string",
+                "format": "includes",
+                "pattern": "\\{version\\}"
+              },
+              "makeLatest": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "string",
+                    "const": "legacy"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": ["packages"],
+        "additionalProperties": false
+      }
+    },
+    "changedFilePatterns": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "ignore": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "releasePr": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["single", "per-target"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "releases": {
+      "type": "object",
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "enum": ["none", "package", "group", "project"]
+        },
+        "tag": {
+          "type": "string",
+          "format": "includes",
+          "pattern": "\\{version\\}"
+        },
+        "groupTag": {
+          "type": "string",
+          "format": "includes",
+          "pattern": "\\{version\\}"
+        },
+        "makeLatest": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "const": "legacy"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

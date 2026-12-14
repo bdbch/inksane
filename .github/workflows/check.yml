@@ -45,9 +45,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
         with:
@@ -61,7 +62,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check release bump files
-        run: pnpm exec bumpy ci check --strict
+      - name: Check release notes
+        if: >-
+          github.event.pull_request.head.repo.full_name != github.repository ||
+          (github.head_ref != 'deltra/release' && !startsWith(github.head_ref, 'deltra/release/'))
         env:
-          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.base_ref }}
+        run: pnpm exec deltra check --since "origin/$BASE"
+
+      - name: Check release PR
+        if: >-
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          (github.head_ref == 'deltra/release' || startsWith(github.head_ref, 'deltra/release/'))
+        run: pnpm exec deltra check

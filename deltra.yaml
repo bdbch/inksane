@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=./deltra.schema.json
+includeRoot: false
+ignore:
+  - "@inksane-internal/*"
+
+publish:
+  tool: npm
+  provenance: true
+
+releasePr:
+  mode: per-target
+
+releases:
+  strategy: package
+  tag: "{name}@{version}"
+
+groups:
+  core:
+    packages: ["@inksane/core", "@inksane/react"]
+    versioning: fixed
+  extensions:
+    packages: ["@inksane/extension-*"]
+    versioning: independent
